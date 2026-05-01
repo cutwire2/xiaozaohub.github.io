@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>小照hub · 脚本加载器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: radial-gradient(circle at 10% 20%, #0a0f1e, #03060c);
+            font-family: 'Inter', system-ui, 'Segoe UI', 'Poppins', -apple-system, BlinkMacSystemFont, 'Roboto', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 1.5rem;
+            position: relative;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at 40% 50%, rgba(120, 80, 200, 0.15), transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .hub-card {
+            max-width: 880px;
+            width: 100%;
+            background: rgba(12, 18, 28, 0.75);
+            backdrop-filter: blur(12px);
+            border-radius: 2.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 30px 50px rgba(0, 0, 0, 0.5), 0 0 0 0.5px rgba(255, 255, 255, 0.05) inset;
+            overflow: hidden;
+            transition: transform 0.2s ease;
+            z-index: 2;
+            position: relative;
+        }
+
+        .hub-card:hover {
+            transform: scale(1.01);
+            border-color: rgba(180, 130, 255, 0.3);
+        }
+
+        /* 语言切换按钮 - 右上角 */
+        .lang-switch {
+            position: absolute;
+            top: 1.2rem;
+            right: 1.5rem;
+            z-index: 20;
+            background: rgba(20, 25, 40, 0.7);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 60px;
+            padding: 0.4rem 1rem;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #e0e7ff;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-family: inherit;
+        }
+
+        .lang-switch:hover {
+            background: rgba(168, 85, 247, 0.3);
+            border-color: #c084fc;
+            color: white;
+            transform: scale(1.02);
+        }
+
+        .hub-header {
+            padding: 2rem 2rem 0.8rem 2rem;
+            text-align: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            position: relative;
+        }
+
+        .title {
+            font-size: 3rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #FFFFFF, #c084fc, #a855f7);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            letter-spacing: -0.02em;
+            text-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            margin-bottom: 0.5rem;
+        }
+
+        .sub {
+            color: #a0afc7;
+            font-weight: 500;
+            font-size: 0.95rem;
+            letter-spacing: 0.3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            background: rgba(168, 85, 247, 0.2);
+            border: 1px solid rgba(168, 85, 247, 0.5);
+            padding: 0.2rem 0.8rem;
+            border-radius: 40px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: #d8b4fe;
+        }
+
+        /* 密钥区域 */
+        .key-area {
+            background: rgba(0, 0, 0, 0.35);
+            margin: 1.5rem 2rem 0.5rem 2rem;
+            padding: 0.9rem 1.2rem;
+            border-radius: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255,215,150,0.25);
+        }
+
+        .key-label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 600;
+            background: rgba(0,0,0,0.4);
+            padding: 5px 15px;
+            border-radius: 40px;
+        }
+
+        .key-label span:first-child {
+            font-size: 1.3rem;
+        }
+
+        .key-value {
+            font-family: 'Fira Code', 'JetBrains Mono', monospace;
+            background: #1e1f2c;
+            padding: 0.3rem 1rem;
+            border-radius: 40px;
+            color: #facc15;
+            font-weight: 700;
+            letter-spacing: 1px;
+            font-size: 1rem;
+            border: 1px solid #facc1540;
+        }
+
+        .key-hint {
+            font-size: 0.75rem;
+            color: #b9c7d9;
+            background: rgba(0,0,0,0.3);
+            padding: 5px 12px;
+            border-radius: 28px;
+        }
+
+        /* 强提醒密钥提示条 */
+        .key-reminder {
+            margin: 0.2rem 2rem 0.2rem 2rem;
+            background: rgba(255, 215, 0, 0.08);
+            border-radius: 28px;
+            padding: 0.4rem 1rem;
+            font-size: 0.8rem;
+            font-weight: 500;
+            text-align: center;
+            color: #fde047;
+            border: 1px dashed #facc1540;
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .key-reminder span {
+            font-size: 1rem;
+        }
+
+        /* 脚本卡片主体 */
+        .script-container {
+            margin: 1.8rem 2rem;
+            background: #050a12e0;
+            border-radius: 1.8rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            overflow: hidden;
+            transition: all 0.2s;
+        }
+
+        .script-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.9rem 1.5rem;
+            background: rgba(0, 0, 0, 0.4);
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .script-header h3 {
+            font-size: 1rem;
+            font-weight: 500;
+            color: #ccd6f0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .copy-btn {
+            background: linear-gradient(95deg, #2a2e45, #1a1f2e);
+            border: none;
+            padding: 8px 18px;
+            border-radius: 40px;
+            color: #f0f3fa;
+            font-weight: 600;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+            border: 1px solid rgba(255,255,255,0.1);
+            backdrop-filter: blur(2px);
+        }
+
+        .copy-btn:hover {
+            background: linear-gradient(95deg, #3c3f60, #292e46);
+            transform: scale(0.97);
+            border-color: #a855f7;
+            box-shadow: 0 0 8px rgba(168,85,247,0.3);
+        }
+
+        .copy-btn:active {
+            transform: scale(0.96);
+        }
+
+        .code-block {
+            background: #01060e;
+            padding: 1.2rem 1.5rem;
+            overflow-x: auto;
+            white-space: pre;
+            font-family: 'Fira Code', 'Cascadia Code', 'SF Mono', monospace;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            color: #e2e8f0;
+            border-bottom-left-radius: 1.8rem;
+            border-bottom-right-radius: 1.8rem;
+            scrollbar-width: thin;
+        }
+
+        .code-block code {
+            display: block;
+            font-family: inherit;
+            background: none;
+            color: #bbd7fb;
+        }
+
+        .code-block::-webkit-scrollbar {
+            height: 6px;
+            background: #1a1f2e;
+        }
+        .code-block::-webkit-scrollbar-thumb {
+            background: #6b4e9e;
+            border-radius: 10px;
+        }
+
+        .disclaimer {
+            margin: 1rem 2rem 2rem 2rem;
+            background: rgba(0, 0, 0, 0.35);
+            border-radius: 1.5rem;
+            padding: 1.2rem 1.5rem;
+            border-left: 4px solid #f97316;
+            font-size: 0.75rem;
+            color: #a6adc8;
+            backdrop-filter: blur(4px);
+        }
+
+        .disclaimer strong {
+            color: #fdba74;
+            font-weight: 600;
+        }
+
+        .footer-note {
+            text-align: center;
+            padding: 1rem 2rem 1.5rem;
+            font-size: 0.7rem;
+            color: #5f6c84;
+            border-top: 1px solid rgba(255,255,255,0.05);
+            margin-top: 0.2rem;
+        }
+
+        .toast-msg {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: #1e293bd9;
+            backdrop-filter: blur(12px);
+            color: #e2e8f0;
+            padding: 10px 20px;
+            border-radius: 50px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            z-index: 1000;
+            transition: all 0.2s ease;
+            opacity: 0;
+            pointer-events: none;
+            border: 1px solid #a855f7;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+            font-family: monospace;
+        }
+
+        .toast-msg.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        @media (max-width: 640px) {
+            body {
+                padding: 1rem;
+            }
+            .title {
+                font-size: 2.2rem;
+            }
+            .lang-switch {
+                top: 0.8rem;
+                right: 1rem;
+                padding: 0.3rem 0.8rem;
+                font-size: 0.7rem;
+            }
+            .key-area {
+                flex-direction: column;
+                align-items: stretch;
+                border-radius: 28px;
+            }
+            .key-label {
+                justify-content: space-between;
+            }
+            .key-reminder {
+                margin: 0 1.5rem 0.2rem 1.5rem;
+                font-size: 0.7rem;
+            }
+            .script-container {
+                margin: 1.5rem;
+            }
+            .code-block {
+                font-size: 0.7rem;
+                padding: 1rem;
+            }
+            .copy-btn {
+                padding: 6px 14px;
+                font-size: 0.75rem;
+            }
+            .disclaimer {
+                margin: 1rem 1.5rem 1.8rem;
+            }
+        }
+
+        button {
+            background: none;
+            border: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="hub-card">
+    <!-- 语言切换按钮 -->
+    <button class="lang-switch" id="langToggleBtn">
+        🌐 English
+    </button>
+
+    <div class="hub-header">
+        <div class="title" data-i18n="title">小照hub</div>
+        <div class="sub">
+            <span data-i18n="subTag">⚡ 轻量·稳定·极速加载</span>
+            <span class="badge">Roblox Script Hub</span>
+        </div>
+    </div>
+
+    <!-- 密钥展示区 -->
+    <div class="key-area">
+        <div class="key-label">
+            <span>🔑</span>
+            <span data-i18n="keyLabel">脚本密钥</span>
+        </div>
+        <div class="key-value">照小姐</div>
+        <div class="key-hint" data-i18n="keyHint">执行脚本时按提示输入此密钥验证</div>
+    </div>
+    
+    <!-- 强提醒：强调密钥就是照小姐 -->
+    <div class="key-reminder" data-i18n="keyReminder">
+        <span>💡</span> 特别提示：本脚本所需密钥就是「照小姐」<span>🔐</span>
+    </div>
+
+    <!-- 脚本核心区 -->
+    <div class="script-container">
+        <div class="script-header">
+            <h3>
+                <span>📜</span> 
+                <span data-i18n="scriptHeader">脚本命令 (一键复制)</span>
+            </h3>
+            <button class="copy-btn" id="copyScriptBtn">
+                <span>📋</span> <span data-i18n="copyBtnText">复制脚本</span>
+            </button>
+        </div>
+        <div class="code-block" id="scriptCodeBlock">
+            <code id="scriptContent">loadstring(game:HttpGet("https://raw.githubusercontent.com/cutwire2/xiao-zao/refs/heads/main/zao"))()</code>
+        </div>
+    </div>
+
+    <!-- 免责声明 -->
+    <div class="disclaimer" id="disclaimerBlock">
+        <strong data-i18n="disclaimerStrong">⚠️ 免责声明 · Disclaimer</strong><br>
+        <span data-i18n="disclaimerText">小照hub 仅作为技术展示与脚本托管索引平台。您所复制的脚本来源于第三方开源仓库，<strong>使用前请自行评估安全性</strong>。任何因使用、传播或修改该脚本所引发的直接或间接损失、账号风险、违反 Roblox 服务条款等后果，<strong>均由使用者自行承担</strong>，本站（小照hub）及开发者不承担任何责任。请遵守当地法律法规，尊重游戏规则，合理使用。密钥“照小姐”为脚本访问凭证，请妥善保管，请勿滥用。</span>
+    </div>
+    <div class="footer-note" data-i18n="footerNote">
+        © 小照hub · 仅供学习交流 | 脚本实时同步于上游仓库
+    </div>
+</div>
+
+<!-- 复制反馈提示 -->
+<div id="copyToast" class="toast-msg">✅ 脚本已复制到剪贴板</div>
+
+<script>
+    (function() {
+        // 脚本原始内容 (固定不变)
+        const scriptRaw = `loadstring(game:HttpGet("https://raw.githubusercontent.com/cutwire2/xiao-zao/refs/heads/main/zao"))()`;
+        
+        const scriptCodeElement = document.getElementById('scriptContent');
+        if (scriptCodeElement) {
+            scriptCodeElement.innerText = scriptRaw;
+        }
+
+        // ---------- 多语言数据 ----------
+        const translations = {
+            zh: {
+                title: "小照hub",
+                subTag: "⚡ 轻量·稳定·极速加载",
+                keyLabel: "脚本密钥",
+                keyHint: "执行脚本时按提示输入此密钥验证",
+                keyReminder: "💡 特别提示：本脚本所需密钥就是「照小姐」🔐",
+                scriptHeader: "脚本命令 (一键复制)",
+                copyBtnText: "复制脚本",
+                disclaimerStrong: "⚠️ 免责声明 · Disclaimer",
+                disclaimerText: `小照hub 仅作为技术展示与脚本托管索引平台。您所复制的脚本来源于第三方开源仓库，<strong>使用前请自行评估安全性</strong>。任何因使用、传播或修改该脚本所引发的直接或间接损失、账号风险、违反 Roblox 服务条款等后果，<strong>均由使用者自行承担</strong>，本站（小照hub）及开发者不承担任何责任。请遵守当地法律法规，尊重游戏规则，合理使用。密钥“照小姐”为脚本访问凭证，请妥善保管，请勿滥用。`,
+                footerNote: "© 小照hub · 仅供学习交流 | 脚本实时同步于上游仓库",
+                toastCopySuccess: "✅ 复制成功！执行脚本时密钥就是：照小姐",
+                toastCopyFallback: "📋 复制成功 (备用) 别忘了密钥：照小姐",
+                toastCopyError: "❌ 复制失败，请手动选择脚本内容复制 (密钥:照小姐)",
+                toastDefault: "✅ 脚本已复制到剪贴板"
+            },
+            en: {
+                title: "XiaoZhao Hub",
+                subTag: "⚡ Lightweight · Stable · Fast Loading",
+                keyLabel: "Script Key",
+                keyHint: "Enter this key when prompted to verify the script",
+                keyReminder: "💡 Special Note: The key required for this script is exactly 「照小姐」🔐",
+                scriptHeader: "Script Command (One-Click Copy)",
+                copyBtnText: "Copy Script",
+                disclaimerStrong: "⚠️ Disclaimer",
+                disclaimerText: `XiaoZhao Hub is a technical demonstration and script hosting index platform only. The script you copy comes from a third-party open-source repository. <strong>Please evaluate its security before use.</strong> Any direct or indirect loss, account risk, violation of Roblox Terms of Service, or other consequences arising from the use, distribution, or modification of this script <strong>shall be borne solely by the user</strong>. Neither this site (XiaoZhao Hub) nor the developer assumes any responsibility. Comply with local laws, respect game rules, and use reasonably. The key "照小姐" is the script access credential; keep it safe and do not abuse it.`,
+                footerNote: "© XiaoZhao Hub · For learning & communication only | Script syncs with upstream repo",
+                toastCopySuccess: "✅ Copied! The key for executing the script is: 照小姐",
+                toastCopyFallback: "📋 Copied (fallback) — don't forget the key: 照小姐",
+                toastCopyError: "❌ Copy failed. Please manually select the script content (key: 照小姐)",
+                toastDefault: "✅ Script copied to clipboard"
+            }
+        };
+
+        let currentLang = 'zh';   // 默认为中文
+
+        // 获取需要更新的元素
+        const titleEl = document.querySelector('[data-i18n="title"]');
+        const subTagEl = document.querySelector('[data-i18n="subTag"]');
+        const keyLabelEl = document.querySelector('[data-i18n="keyLabel"]');
+        const keyHintEl = document.querySelector('[data-i18n="keyHint"]');
+        const keyReminderEl = document.querySelector('[data-i18n="keyReminder"]');
+        const scriptHeaderSpan = document.querySelector('[data-i18n="scriptHeader"]');
+        const copyBtnSpan = document.querySelector('[data-i18n="copyBtnText"]');
+        const disclaimerStrongEl = document.querySelector('[data-i18n="disclaimerStrong"]');
+        const disclaimerTextSpan = document.querySelector('[data-i18n="disclaimerText"]');
+        const footerNoteEl = document.querySelector('[data-i18n="footerNote"]');
+        
+        // 更新页面所有文本
+        function updateUILanguage() {
+            const t = translations[currentLang];
+            if (titleEl) titleEl.innerText = t.title;
+            if (subTagEl) subTagEl.innerText = t.subTag;
+            if (keyLabelEl) keyLabelEl.innerText = t.keyLabel;
+            if (keyHintEl) keyHintEl.innerText = t.keyHint;
+            if (keyReminderEl) keyReminderEl.innerHTML = t.keyReminder;  // 包含emoji和粗体
+            if (scriptHeaderSpan) scriptHeaderSpan.innerText = t.scriptHeader;
+            if (copyBtnSpan) copyBtnSpan.innerText = t.copyBtnText;
+            if (disclaimerStrongEl) disclaimerStrongEl.innerHTML = t.disclaimerStrong;
+            if (disclaimerTextSpan) disclaimerTextSpan.innerHTML = t.disclaimerText;
+            if (footerNoteEl) footerNoteEl.innerText = t.footerNote;
+            
+            // 更新切换按钮文本
+            const toggleBtn = document.getElementById('langToggleBtn');
+            if (toggleBtn) {
+                toggleBtn.innerHTML = currentLang === 'zh' ? '🌐 English' : '🇨🇳 中文';
+            }
+        }
+
+        // 切换语言
+        function toggleLanguage() {
+            currentLang = currentLang === 'zh' ? 'en' : 'zh';
+            updateUILanguage();
+        }
+
+        // 绑定语言切换按钮事件
+        const langBtn = document.getElementById('langToggleBtn');
+        if (langBtn) {
+            langBtn.addEventListener('click', toggleLanguage);
+        }
+
+        // 初始化UI为中文
+        updateUILanguage();
+
+        // ---------- 复制功能 + 多语言toast ----------
+        const copyBtn = document.getElementById('copyScriptBtn');
+        const toastEl = document.getElementById('copyToast');
+        let toastTimeout = null;
+
+        function getLocalizedToastMessage(type) {
+            const t = translations[currentLang];
+            switch(type) {
+                case 'success': return t.toastCopySuccess;
+                case 'fallback': return t.toastCopyFallback;
+                case 'error': return t.toastCopyError;
+                default: return t.toastDefault;
+            }
+        }
+
+        function showToast(message) {
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastEl.textContent = message;
+            toastEl.classList.add('show');
+            toastTimeout = setTimeout(() => {
+                toastEl.classList.remove('show');
+            }, 2400);
+        }
+
+        async function copyScriptToClipboard() {
+            try {
+                await navigator.clipboard.writeText(scriptRaw);
+                showToast(getLocalizedToastMessage('success'));
+            } catch (err) {
+                console.warn('Clipboard API failed, fallback execCommand', err);
+                const textarea = document.createElement('textarea');
+                textarea.value = scriptRaw;
+                document.body.appendChild(textarea);
+                textarea.select();
+                const success = document.execCommand('copy');
+                document.body.removeChild(textarea);
+                if (success) {
+                    showToast(getLocalizedToastMessage('fallback'));
+                } else {
+                    showToast(getLocalizedToastMessage('error'));
+                }
+            }
+        }
+
+        if (copyBtn) {
+            copyBtn.addEventListener('click', copyScriptToClipboard);
+        }
+
+        // 点击代码块区域也可复制
+        const codeBlockDiv = document.getElementById('scriptCodeBlock');
+        if (codeBlockDiv) {
+            codeBlockDiv.style.cursor = 'pointer';
+            codeBlockDiv.addEventListener('click', (e) => {
+                if (e.target.closest('.copy-btn')) return;
+                copyScriptToClipboard();
+            });
+            // 动态国际化 title 提示 (不随语言切换改变也可以，因为固定展示)
+            codeBlockDiv.title = currentLang === 'zh' ? '单击代码区域也可复制脚本，密钥是【照小姐】' : 'Click code block to copy script, key is 照小姐';
+            // 监听语言变化需要更新title属性? 更友好一下
+            const originalSetTitle = () => {
+                codeBlockDiv.title = currentLang === 'zh' ? '单击代码区域也可复制脚本，密钥是【照小姐】' : 'Click code block to copy script, key is 照小姐';
+            };
+            // 简单hook：每次切换语言时更新codeBlockDiv title
+            const originalToggle = toggleLanguage;
+            window.toggleLanguage = function() {
+                originalToggle();
+                if (codeBlockDiv) {
+                    codeBlockDiv.title = currentLang === 'zh' ? '单击代码区域也可复制脚本，密钥是【照小姐】' : 'Click code block to copy script, key is 照小姐';
+                }
+            };
+            // 安全替换toggle引用，确保title更新
+            const toggleBtnActual = document.getElementById('langToggleBtn');
+            if (toggleBtnActual) {
+                // 移除原有监听，重新绑定新的包装函数
+                const newToggle = function() {
+                    currentLang = currentLang === 'zh' ? 'en' : 'zh';
+                    updateUILanguage();
+                    if (codeBlockDiv) {
+                        codeBlockDiv.title = currentLang === 'zh' ? '单击代码区域也可复制脚本，密钥是【照小姐】' : 'Click code block to copy script, key is 照小姐';
+                    }
+                };
+                toggleBtnActual.removeEventListener('click', toggleLanguage);
+                toggleBtnActual.addEventListener('click', newToggle);
+                // 更新全局变量防止冲突
+                window.__langToggle = newToggle;
+                // 修正updateUILanguage里也保留title刷新逻辑，再完善一下
+                const originalUpdate = updateUILanguage;
+                window.updateUILanguage = function() {
+                    originalUpdate();
+                    if (codeBlockDiv) {
+                        codeBlockDiv.title = currentLang === 'zh' ? '单击代码区域也可复制脚本，密钥是【照小姐】' : 'Click code block to copy script, key is 照小姐';
+                    }
+                };
+                updateUILanguage = function() {
+                    const t = translations[currentLang];
+                    if (titleEl) titleEl.innerText = t.title;
+                    if (subTagEl) subTagEl.innerText = t.subTag;
+                    if (keyLabelEl) keyLabelEl.innerText = t.keyLabel;
+                    if (keyHintEl) keyHintEl.innerText = t.keyHint;
+                    if (keyReminderEl) keyReminderEl.innerHTML = t.keyReminder;
+                    if (scriptHeaderSpan) scriptHeaderSpan.innerText = t.scriptHeader;
+                    if (copyBtnSpan) copyBtnSpan.innerText = t.copyBtnText;
+                    if (disclaimerStrongEl) disclaimerStrongEl.innerHTML = t.disclaimerStrong;
+                    if (disclaimerTextSpan) disclaimerTextSpan.innerHTML = t.disclaimerText;
+                    if (footerNoteEl) footerNoteEl.innerText = t.footerNote;
+                    const toggleBtn = document.getElementById('langToggleBtn');
+                    if (toggleBtn) {
+                        toggleBtn.innerHTML = currentLang === 'zh' ? '🌐 English' : '🇨🇳 中文';
+                    }
+                    if (codeBlockDiv) {
+                        codeBlockDiv.title = currentLang === 'zh' ? '单击代码区域也可复制脚本，密钥是【照小姐】' : 'Click code block to copy script, key is 照小姐';
+                    }
+                };
+                window.updateUILanguage = updateUILanguage;
+                // 初次设置
+                if (codeBlockDiv) {
+                    codeBlockDiv.title = currentLang === 'zh' ? '单击代码区域也可复制脚本，密钥是【照小姐】' : 'Click code block to copy script, key is 照小姐';
+                }
+            }
+        }
+        
+        // 最终确保title初始化
+        if (codeBlockDiv) {
+            codeBlockDiv.title = currentLang === 'zh' ? '单击代码区域也可复制脚本，密钥是【照小姐】' : 'Click code block to copy script, key is 照小姐';
+        }
+        
+        // 控制台就绪提示
+        console.log('小照hub 已加载 | 支持中英文切换 | 密钥: 照小姐');
+    })();
+</script>
+</body>
+</html>
